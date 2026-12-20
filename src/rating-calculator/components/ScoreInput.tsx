@@ -3,6 +3,7 @@ import {SyntheticEvent, useCallback, useState} from 'react';
 import {ChartRecord} from '../../common/chart-record';
 import {Language} from '../../common/lang';
 import {useLanguage} from '../../common/lang-react';
+import {sanitizeChartRecords} from '../../common/security';
 import {CommonMessages} from '../common-messages';
 
 const MessagesByLang = {
@@ -65,8 +66,15 @@ export const ScoreInput = ({setPlayerScores}: Props) => {
         if (!data) return;
         if (typeof data !== 'string') return;
 
-        const records: ChartRecord[] = JSON.parse(data);
-        if (!Array.isArray(records)) {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(data);
+        } catch {
+          console.error('ScoreInput error: invalid JSON file!');
+          return;
+        }
+        const records = sanitizeChartRecords(parsed);
+        if (!records) {
           console.error('ScoreInput error: file is not an array!');
           return;
         }
@@ -106,7 +114,7 @@ export const ScoreInput = ({setPlayerScores}: Props) => {
       </form>
       <div className={showInput ? 'hidden' : ''}>
         {messages.scoreInputDescPrefix}
-        <a href="../#bookmarklets" target="_blank">
+        <a href="../#bookmarklets" target="_blank" rel="noopener noreferrer">
           {messages.bookmarketLinkLabel}
         </a>
         {messages.scoreInputDescSuffix}
@@ -114,7 +122,7 @@ export const ScoreInput = ({setPlayerScores}: Props) => {
       <div className={showInput ? '' : 'hidden'}>
         <div>
           {messages.scoreInputHeading}:{' '}
-          <a href="https://gist.github.com/myjian/a978fda8821beca682ec3a726e17b780" target="_blank">
+          <a href="https://gist.github.com/myjian/a978fda8821beca682ec3a726e17b780" target="_blank" rel="noopener noreferrer">
             {commonMessages.example}
           </a>
         </div>

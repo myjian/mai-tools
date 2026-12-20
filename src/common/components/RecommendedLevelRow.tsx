@@ -28,6 +28,7 @@ export const RecommendedLevelRow = ({
         <a
           href={getMaimaiSongsLink(internalLv, true, gameRegion, minGameVer, gameVer)}
           target="_blank"
+          rel="noopener noreferrer"
         >
           {internalLv}
         </a>{' '}
@@ -35,6 +36,7 @@ export const RecommendedLevelRow = ({
         <a
           href={getMaimaiSongsLink(officialLv, false, gameRegion, minGameVer, gameVer)}
           target="_blank"
+          rel="noopener noreferrer"
         >
           {officialLv}
         </a>

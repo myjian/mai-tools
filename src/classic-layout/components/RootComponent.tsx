@@ -2,8 +2,14 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {formatDate} from '../../common/date-util';
 import {getDifficultyName} from '../../common/difficulties';
-import {isMaimaiNetOrigin, MAIMAI_NET_ORIGINS} from '../../common/game-region';
 import {QueryParam} from '../../common/query-params';
+import {
+  createSafeImageObjectUrl,
+  getTrustedMaimaiNetOrigin,
+  isMessageFromMaimaiOpener,
+  postMessageToMaimaiOpener,
+  sanitizeImageDataUrl,
+} from '../../common/security';
 import {parseJudgements} from '../parser';
 import {NoteType, StrictJudgement} from '../types';
 import {CreditInfo} from './CreditInfo';
@@ -80,7 +86,7 @@ interface PlayRecord {
 }
 
 export const RootComponent = () => {
-  const referrerRef = useRef(document.referrer && new URL(document.referrer).origin);
+  const referrerRef = useRef<string | null>(getTrustedMaimaiNetOrigin(document.referrer));
   const [showError, setShowError] = useState(false);
   const [rankImg, setRankImg] = useState(new Map<string, string>());
   const [songImg, setSongImg] = useState<string>();
@@ -107,23 +113,12 @@ export const RootComponent = () => {
     document.title = playRecord.songTitle + ' - maimai classic score layout';
   }, [playRecord.songTitle]);
 
-  const sendMessageToOpener = useCallback(
-    (data: MessageType) => {
-      if (window.opener) {
-        console.log('sending message to opener', data);
-        if (referrerRef.current) {
-          window.opener.postMessage(data, referrerRef.current);
-        } else {
-          // Unfortunately, document.referrer is not set when mai-tools is run on localhost.
-          // Send message to all maimai net origins and pray that one of them will respond.
-          for (const origin of MAIMAI_NET_ORIGINS) {
-            window.opener.postMessage(data, origin);
-          }
-        }
-      }
-    },
-    [],
-  );
+  const sendMessageToOpener = useCallback((data: MessageType) => {
+    if (window.opener) {
+      console.log('sending message to opener', data);
+      postMessageToMaimaiOpener(window.opener, referrerRef.current, data);
+    }
+  }, []);
 
   const fetchRankImage = useCallback(
     (title: string) => {
@@ -135,33 +130,62 @@ export const RootComponent = () => {
   );
 
   const handleWindowMessage = useCallback((evt: MessageEvent) => {
-    if (isMaimaiNetOrigin(evt.origin)) {
-      referrerRef.current = evt.origin;
-      switch (evt.data.action) {
-        case 'songImage':
-          setSongImg(evt.data.imgSrc);
-          break;
-        case 'apFcImage':
-          setApFcImg(URL.createObjectURL(evt.data.img));
-          break;
-        case 'syncImage':
-          setSyncImg(URL.createObjectURL(evt.data.img));
-          break;
-        case 'rankImage':
-          setRankImg(prev => {
-            const existingUrl = prev.get(evt.data.title);
-            if (existingUrl) {
-              URL.revokeObjectURL(existingUrl);
-            }
-            const map = new Map(prev);
-            map.set(evt.data.title, URL.createObjectURL(evt.data.img));
-            return map;
-          });
-          break;
-        default:
-          console.log(evt.data);
-          break;
+    if (!isMessageFromMaimaiOpener(evt)) {
+      return;
+    }
+    referrerRef.current = evt.origin;
+    switch (evt.data.action) {
+      case 'songImage': {
+        const safeSrc = sanitizeImageDataUrl(evt.data.imgSrc);
+        if (safeSrc) {
+          setSongImg(safeSrc);
+        }
+        break;
       }
+      case 'apFcImage': {
+        const url = createSafeImageObjectUrl(evt.data.img);
+        if (url) {
+          setApFcImg((prev) => {
+            if (prev) {
+              URL.revokeObjectURL(prev);
+            }
+            return url;
+          });
+        }
+        break;
+      }
+      case 'syncImage': {
+        const url = createSafeImageObjectUrl(evt.data.img);
+        if (url) {
+          setSyncImg((prev) => {
+            if (prev) {
+              URL.revokeObjectURL(prev);
+            }
+            return url;
+          });
+        }
+        break;
+      }
+      case 'rankImage':
+        if (typeof evt.data.title === 'string') {
+          const title = evt.data.title;
+          const url = createSafeImageObjectUrl(evt.data.img);
+          if (url) {
+            setRankImg((prev) => {
+              const existingUrl = prev.get(title);
+              if (existingUrl) {
+                URL.revokeObjectURL(existingUrl);
+              }
+              const map = new Map(prev);
+              map.set(title, url);
+              return map;
+            });
+          }
+        }
+        break;
+      default:
+        console.log(evt.data);
+        break;
     }
   }, []);
 

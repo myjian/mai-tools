@@ -1,21 +1,13 @@
-import {MAIMAI_NET_ORIGINS} from '../common/game-region';
 import {Language} from '../common/lang';
 import {getMaiToolsBaseUrl} from '../common/script-host';
+import {buildBookmarkletHref, sanitizeBookmarkletScriptUrl} from '../common/security';
 
-const ALL_IN_ONE_SCRIPT = getMaiToolsBaseUrl() + '/scripts/all-in-one.js';
+const ALL_IN_ONE_SCRIPT = sanitizeBookmarkletScriptUrl(
+  getMaiToolsBaseUrl(),
+  '/scripts/all-in-one.js',
+);
 
-export const BOOKMARKLET_LINK = `javascript:(
-  function(d) {
-    if (${JSON.stringify(MAIMAI_NET_ORIGINS)}.indexOf(d.location.origin) >= 0) {
-      vars = d.createElement("script");
-      s.src="${ALL_IN_ONE_SCRIPT}?t=" + Math.floor(Date.now() / 60000);
-      d.body.append(s);
-    }
-  }
-)(document)`
-  .replace(/[\n ]/g, '')
-  .replace(/"/g, "'")
-  .replace('vars', 'var s');
+export const BOOKMARKLET_LINK = buildBookmarkletHref(ALL_IN_ONE_SCRIPT);
 
 export const LinkNameByLang = {
   [Language.zh_TW]: 'maimai 書籤小工具合集 (MMBL)',

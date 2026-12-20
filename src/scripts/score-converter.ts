@@ -12,7 +12,13 @@ import {getInitialLanguage, Language} from '../common/lang';
 import {getEpochTimeFromText, removeScrollControl} from '../common/net-helpers';
 import {QueryParam} from '../common/query-params';
 import {getScriptHost} from '../common/script-host';
-import {ALLOWED_ORIGINS} from '../common/util';
+import {isAllowedIncomingMessage} from '../common/security';
+
+declare global {
+  interface Window {
+    scoreConverterMsgListener?: (evt: MessageEvent) => void;
+  }
+}
 
 (function (d) {
   const UIString = {
@@ -216,38 +222,53 @@ import {ALLOWED_ORIGINS} from '../common/util';
     }
     const url = BASE_NEWTAB_URL + '?' + queryParams.toString();
     addAnalyzeLink(url);
-    window.addEventListener('message', (evt) => {
-      if (ALLOWED_ORIGINS.includes(evt.origin)) {
-        const data = evt.data;
-        const source = evt.source as WindowProxy;
-        let rankTitle: string = '';
-        switch (data.action) {
-          case 'ready':
-            source.postMessage({action: 'songImage', imgSrc: getSongImage(d.body)}, evt.origin);
-            getApFcImage(d.body).then((img) => {
+    if (window.scoreConverterMsgListener) {
+      window.removeEventListener('message', window.scoreConverterMsgListener);
+    }
+    window.scoreConverterMsgListener = (evt: MessageEvent) => {
+      if (!isAllowedIncomingMessage(evt)) {
+        return;
+      }
+      const data = evt.data;
+      const source = evt.source as WindowProxy;
+      let rankTitle = '';
+      switch (data.action) {
+        case 'ready':
+          source.postMessage({action: 'songImage', imgSrc: getSongImage(d.body)}, evt.origin);
+          getApFcImage(d.body)
+            .then((img) => {
               if (img) {
                 source.postMessage({action: 'apFcImage', img}, evt.origin);
               }
-            });
-            getSyncImage(getSyncResult(d.body)).then((img: Blob | null) => {
+            })
+            .catch((err) => console.warn(err));
+          getSyncImage(getSyncResult(d.body))
+            .then((img: Blob | null) => {
               if (img) {
                 source.postMessage({action: 'syncImage', img}, evt.origin);
               }
-            });
-            rankTitle = getRankTitle(d.body);
-            getRankImage(rankTitle).then((img) => {
+            })
+            .catch((err) => console.warn(err));
+          rankTitle = getRankTitle(d.body);
+          getRankImage(rankTitle)
+            .then((img) => {
               source.postMessage({action: 'rankImage', title: rankTitle, img}, evt.origin);
-            });
-            break;
-          case 'getRankImage':
+            })
+            .catch((err) => console.warn(err));
+          break;
+        case 'getRankImage':
+          if (typeof data.payload === 'string') {
             rankTitle = data.payload;
-            getRankImage(rankTitle).then((img) => {
-              source.postMessage({action: 'rankImage', title: rankTitle, img}, evt.origin);
-            });
-            break;
-        }
+            getRankImage(rankTitle)
+              .then((img) => {
+                source.postMessage({action: 'rankImage', title: rankTitle, img}, evt.origin);
+              })
+              .catch((err) => console.warn(err));
+          }
+          break;
       }
-    });
+    };
+    window.addEventListener('message', window.scoreConverterMsgListener);
   }
 
   if (

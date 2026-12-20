@@ -12,7 +12,7 @@ import {
 import {fetchScores, fetchScoresFull, SELF_SCORE_URLS} from '../common/fetch-self-score';
 import {getGameRegionFromOrigin, isMaimaiNetOrigin} from '../common/game-region';
 import {GameVersion} from '../common/game-version';
-import {getInitialLanguage, Language, saveLanguage} from '../common/lang';
+import {getInitialLanguage, isSupportedLanguage, Language, saveLanguage} from '../common/lang';
 import {getMinConstant} from '../common/level-helper';
 import {fetchGameVersion, fetchPage} from '../common/net-helpers';
 import {
@@ -23,9 +23,10 @@ import {
 import {QueryParam} from '../common/query-params';
 import {statusText} from '../common/score-fetch-progress';
 import {getScriptHost} from '../common/script-host';
+import {isAllowedIncomingMessage} from '../common/security';
 import {fetchSongGenre, getSongIdx, getSongNicknameWithChartType} from '../common/song-name-helper';
 import {SongDatabase} from '../common/song-props';
-import {ALLOWED_ORIGINS, fetchAllSongs, getPostMessageFunc, handleError} from '../common/util';
+import {fetchAllSongs, getPostMessageFunc, handleError} from '../common/util';
 
 declare global {
   interface Window {
@@ -240,42 +241,43 @@ declare global {
       evt: MessageEvent<string | {action: string; payload?: string | number}>,
     ) => {
       console.log(evt.origin, evt.data);
-      if (ALLOWED_ORIGINS.includes(evt.origin)) {
-        const send = getPostMessageFunc(evt.source as WindowProxy, evt.origin);
-        if (typeof evt.data === 'object') {
-          if (evt.data.action === 'ready') {
-            send('gameVersion', gameVer);
-            if (typeof evt.data.payload === 'string') {
-              LANG = evt.data.payload as Language;
-            }
-            const recentRecords = await fetchSelfRecords(gameVer, send);
-            // domCache should be populated by fetchSelfRecords
-            const allSongs = await fetchAllSongs(domCache.get(Difficulty.BASIC));
-            const visitedSongs = new Set<string>();
-            allSongs.forEach((s) =>
-              visitedSongs.add(getSongNicknameWithChartType(s.name, s.genre, s.dx)),
-            );
-            for (const r of recentRecords) {
-              if (
-                !visitedSongs.has(getSongNicknameWithChartType(r.songName, r.genre, r.chartType))
-              ) {
-                allSongs.push({
-                  dx: r.chartType,
-                  name: r.songName,
-                  genre: r.genre,
-                });
-              }
-            }
-            send('allSongs', allSongs);
-          } else if (evt.data.action === 'fetchScoresFull') {
-            if (typeof evt.data.payload === 'string') {
-              LANG = evt.data.payload as Language;
-            }
-            fetchSelfRecords(gameVer, send, true);
-          } else if (evt.data.action === 'saveLanguage') {
-            LANG = evt.data.payload as Language;
-            saveLanguage(LANG);
+      if (!isAllowedIncomingMessage(evt)) {
+        return;
+      }
+      const send = getPostMessageFunc(evt.source as WindowProxy, evt.origin);
+      if (evt.data.action === 'ready') {
+        send('gameVersion', gameVer);
+        if (isSupportedLanguage(evt.data.payload)) {
+          LANG = evt.data.payload;
+        }
+        const recentRecords = await fetchSelfRecords(gameVer, send);
+        // domCache should be populated by fetchSelfRecords
+        const allSongs = await fetchAllSongs(domCache.get(Difficulty.BASIC));
+        const visitedSongs = new Set<string>();
+        allSongs.forEach((s) =>
+          visitedSongs.add(getSongNicknameWithChartType(s.name, s.genre, s.dx)),
+        );
+        for (const r of recentRecords) {
+          if (
+            !visitedSongs.has(getSongNicknameWithChartType(r.songName, r.genre, r.chartType))
+          ) {
+            allSongs.push({
+              dx: r.chartType,
+              name: r.songName,
+              genre: r.genre,
+            });
           }
+        }
+        send('allSongs', allSongs);
+      } else if (evt.data.action === 'fetchScoresFull') {
+        if (isSupportedLanguage(evt.data.payload)) {
+          LANG = evt.data.payload;
+        }
+        fetchSelfRecords(gameVer, send, true);
+      } else if (evt.data.action === 'saveLanguage') {
+        if (isSupportedLanguage(evt.data.payload)) {
+          LANG = evt.data.payload;
+          saveLanguage(LANG);
         }
       }
     };

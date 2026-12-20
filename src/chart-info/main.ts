@@ -2,6 +2,8 @@ import './styles.css';
 
 import {getEpochTimeFromText} from '../common/net-helpers';
 import {QueryParam} from '../common/query-params';
+import {getMaiToolsBaseUrl} from '../common/script-host';
+import {buildBookmarkletHref, sanitizeBookmarkletScriptUrl} from '../common/security';
 import {performLocalization} from './localizePage';
 
 (function () {
@@ -220,6 +222,15 @@ import {performLocalization} from './localizePage';
       new URLSearchParams({[QueryParam.GameVersion]: '10'})
     );
   });
+
+  const bookmarkletElem = document.getElementById('bookmarklet');
+  if (bookmarkletElem instanceof HTMLAnchorElement) {
+    const scoreConverterScript = sanitizeBookmarkletScriptUrl(
+      getMaiToolsBaseUrl(),
+      '/scripts/score-converter.js',
+    );
+    bookmarkletElem.href = buildBookmarkletHref(scoreConverterScript);
+  }
 
   // Handle parameters from URL
   const searchParams = new URLSearchParams(document.location.search);

@@ -5,8 +5,6 @@ import {
   GameRegion,
   getGameRegionFromOrigin,
   getGameRegionFromShortString,
-  isMaimaiNetOrigin,
-  MAIMAI_NET_ORIGINS,
 } from '../../common/game-region';
 import {GameVersion, validateGameVersion} from '../../common/game-version';
 import {RATING_CALCULATOR_SUPPORTED_VERSIONS} from '../../common/infra/magic-api';
@@ -14,12 +12,20 @@ import {getInitialLanguage, Language, saveLanguage} from '../../common/lang';
 import {LangContext} from '../../common/lang-react';
 import {QueryParam} from '../../common/query-params';
 import {
+  getTrustedMaimaiNetOrigin,
+  isMessageFromMaimaiOpener,
+  postMessageToMaimaiOpener,
+  sanitizeBasicSongProps,
+  sanitizeChartRecords,
+} from '../../common/security';
+import {
   BasicSongProps,
   loadSongDatabase,
   SongDatabase,
   SongProperties,
 } from '../../common/song-props';
 import {loadUserPreference, saveUserPreference, UserPreference} from '../../common/user-preference';
+import {getGradeByIndex} from '../grade';
 import {analyzePlayerRating} from '../rating-analyzer';
 import {RatingData} from '../types';
 import {DebugActions} from './DebugActions';
@@ -45,7 +51,7 @@ const MessagesByLang = {
 };
 
 export const RootComponent = () => {
-  const referrerRef = useRef(document.referrer && new URL(document.referrer).origin);
+  const referrerRef = useRef<string | null>(getTrustedMaimaiNetOrigin(document.referrer));
   const readySentRef = useRef(false);
 
   const queryParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
@@ -102,55 +108,58 @@ export const RootComponent = () => {
     });
   }, [gameVer, region, queryParams, setSongDatabase, setPlayerScores]);
 
-  const postMessageToOpener = useCallback((data: {action: string; payload?: any}) => {
-    if (window.opener) {
-      if (referrerRef.current) {
-        window.opener.postMessage(data, referrerRef.current);
-      } else {
-        // Unfortunately, document.referrer is not set when mai-tools is run on localhost.
-        // Send message to all maimai net origins and pray that one of them will respond.
-        for (const origin of MAIMAI_NET_ORIGINS) {
-          window.opener.postMessage(data, origin);
-        }
-      }
-    }
+  const postMessageToOpener = useCallback((data: {action: string; payload?: unknown}) => {
+    postMessageToMaimaiOpener(window.opener, referrerRef.current, data);
   }, []);
 
   const handleWindowMessage = useCallback((evt: MessageEvent) => {
-    if (!isMaimaiNetOrigin(evt.origin) && evt.origin !== window.origin) {
+    if (!isMessageFromMaimaiOpener(evt)) {
       return;
     }
     referrerRef.current = evt.origin;
     console.log(evt.origin, evt.data);
-    if (typeof evt.data !== 'object') {
-      return;
-    }
     switch (evt.data.action) {
       case 'gameVersion':
-        setRegion(getGameRegionFromOrigin(evt.origin));
-        setGameVer(
-          validateGameVersion(
-            evt.data.payload,
-            RATING_CALCULATOR_SUPPORTED_VERSIONS[0],
-            RATING_CALCULATOR_SUPPORTED_VERSIONS[RATING_CALCULATOR_SUPPORTED_VERSIONS.length - 1],
-          ),
-        );
+        if (typeof evt.data.payload === 'number' || typeof evt.data.payload === 'string') {
+          setRegion(getGameRegionFromOrigin(evt.origin));
+          setGameVer(
+            validateGameVersion(
+              evt.data.payload,
+              RATING_CALCULATOR_SUPPORTED_VERSIONS[0],
+              RATING_CALCULATOR_SUPPORTED_VERSIONS[
+                RATING_CALCULATOR_SUPPORTED_VERSIONS.length - 1
+              ],
+            ),
+          );
+        }
         break;
       case 'playerGrade':
-        const gradeIndex = parseInt(evt.data.payload);
-        if (gradeIndex >= 0) {
-          setPlayerGradeIndex(gradeIndex);
+        if (typeof evt.data.payload === 'number' || typeof evt.data.payload === 'string') {
+          const gradeIndex = parseInt(String(evt.data.payload), 10);
+          if (gradeIndex >= 0 && getGradeByIndex(gradeIndex)) {
+            setPlayerGradeIndex(gradeIndex);
+          }
         }
         break;
       case 'showProgress':
-        setProgress(evt.data.payload);
+        if (typeof evt.data.payload === 'string') {
+          setProgress(evt.data.payload);
+        }
         break;
-      case 'setPlayerScore':
-        setPlayerScores(evt.data.payload);
+      case 'setPlayerScore': {
+        const records = sanitizeChartRecords(evt.data.payload);
+        if (records) {
+          setPlayerScores(records);
+        }
         break;
-      case 'allSongs':
-        setAllSongs(evt.data.payload);
+      }
+      case 'allSongs': {
+        const songs = sanitizeBasicSongProps(evt.data.payload);
+        if (songs) {
+          setAllSongs(songs);
+        }
         break;
+      }
     }
   }, []);
 

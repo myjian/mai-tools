@@ -30,7 +30,7 @@ export const SongInfo = memo(({songTitle, track, difficulty}: SongInfoProps) => 
         <DifficultyInfo difficulty={difficulty} />
       </div>
       <h2 className="songTitle" id="songTitle">
-        <a className="songWikiLink" href={getZhWikiLink(songTitle)} target="_blank">
+        <a className="songWikiLink" href={getZhWikiLink(songTitle)} target="_blank" rel="noopener noreferrer">
           {songTitle}
         </a>
       </h2>

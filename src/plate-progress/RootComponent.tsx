@@ -5,17 +5,21 @@ import {
   GameRegion,
   getGameRegionFromOrigin,
   getGameRegionFromShortString,
-  isMaimaiNetOrigin,
-  MAIMAI_NET_ORIGINS,
 } from '../common/game-region';
 import {LATEST_VERSION, validateGameVersion} from '../common/game-version';
 import {getInitialLanguage, Language} from '../common/lang';
 import {QueryParam} from '../common/query-params';
+import {
+  getTrustedMaimaiNetOrigin,
+  isMessageFromMaimaiOpener,
+  postMessageToMaimaiOpener,
+  sanitizeFullChartRecords,
+} from '../common/security';
 import {PlateProgress} from './PlateProgress';
 import {VersionSelect} from './VersionSelect';
 
 export const RootComponent = () => {
-  const referrerRef = useRef<string | null>(document.referrer && new URL(document.referrer).origin);
+  const referrerRef = useRef<string | null>(getTrustedMaimaiNetOrigin(document.referrer));
 
   const queryParams = new URLSearchParams(location.search);
   const friendIdx = queryParams.get(QueryParam.FriendIdx);
@@ -36,32 +40,29 @@ export const RootComponent = () => {
   }, [lang]);
 
   const postMessageToOpener = useCallback((data: {action: string; payload?: string | number}) => {
-    if (window.opener) {
-      if (referrerRef.current) {
-        window.opener.postMessage(data, referrerRef.current);
-      } else {
-        // Unfortunately, document.referrer is not set when mai-tools is run on localhost.
-        // Send message to all maimai net origins and pray that one of them will respond.
-        for (const origin of MAIMAI_NET_ORIGINS) {
-          window.opener.postMessage(data, origin);
-        }
-      }
-    }
+    postMessageToMaimaiOpener(window.opener, referrerRef.current, data);
   }, []);
 
   const handleWindowMessage = useCallback(
     (evt: MessageEvent) => {
-      if (isMaimaiNetOrigin(evt.origin)) {
-        referrerRef.current = evt.origin;
-        console.log(evt.origin, evt.data);
-        switch (evt.data.action) {
-          case 'showProgress':
+      if (!isMessageFromMaimaiOpener(evt)) {
+        return;
+      }
+      referrerRef.current = evt.origin;
+      console.log(evt.origin, evt.data);
+      switch (evt.data.action) {
+        case 'showProgress':
+          if (typeof evt.data.payload === 'string') {
             setProgress(evt.data.payload);
-            break;
-          case 'setPlayerScore':
-            setPlayerScores(evt.data.payload);
+          }
+          break;
+        case 'setPlayerScore': {
+          const records = sanitizeFullChartRecords(evt.data.payload);
+          if (records) {
+            setPlayerScores(records);
             setRegion(getGameRegionFromOrigin(evt.origin));
-            break;
+          }
+          break;
         }
       }
     },

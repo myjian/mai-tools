@@ -54,16 +54,16 @@ export const VersionSelect = ({gameVer, handleVersionSelect}: Props) => {
           {messages.dataSource}{' '}
           {gameVer >= GameVersion.PRiSM ? (
             <>
-              <a href="https://arcade-songs.zetaraku.dev/maimai/about/" target="_blank">
+              <a href="https://arcade-songs.zetaraku.dev/maimai/about/" target="_blank" rel="noopener noreferrer">
                 zetaraku
               </a>{' '}
               &{' '}
-              <a href="https://github.com/zvuc/otoge-db" target="_blank">
+              <a href="https://github.com/zvuc/otoge-db" target="_blank" rel="noopener noreferrer">
                 otoge-db
               </a>
             </>
           ) : (
-            <a href="https://sgimera.github.io/mai_RatingAnalyzer/" target="_blank">
+            <a href="https://sgimera.github.io/mai_RatingAnalyzer/" target="_blank" rel="noopener noreferrer">
               sgimera
             </a>
           )}

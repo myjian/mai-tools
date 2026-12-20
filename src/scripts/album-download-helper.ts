@@ -1,4 +1,6 @@
 import {fixTimezone, formatDate} from '../common/date-util';
+import {isMaimaiNetOrigin} from '../common/game-region';
+import {sanitizeFilename} from '../common/security';
 
 (function (d) {
   const DIFF_REGEX = /music_(\w+)_score_back/;
@@ -19,9 +21,9 @@ import {fixTimezone, formatDate} from '../common/date-util';
 
   function getFileName(row: HTMLElement) {
     const playDate = getPlayDate(row);
-    const songName = (
-      row.getElementsByClassName('black_block')[0] as HTMLElement
-    ).innerText.replace(/<>:"\/\\\|\?\*/g, '-');
+    const songName = sanitizeFilename(
+      (row.getElementsByClassName('black_block')[0] as HTMLElement).innerText,
+    );
     const difficulty = row.className.match(DIFF_REGEX);
     return difficulty
       ? `${formatDate(playDate, '-')} ${songName} ${difficulty[1].toUpperCase()}.jpg`
@@ -30,7 +32,17 @@ import {fixTimezone, formatDate} from '../common/date-util';
 
   async function getPhotoLink(row: HTMLElement) {
     const img = row.querySelector('img.w_430') as HTMLImageElement;
-    return fetch(img.src)
+    if (!img || !img.src) {
+      throw new Error('Missing photo image URL');
+    }
+    const url = new URL(img.src, d.location.href);
+    if (
+      url.protocol !== 'https:' ||
+      (!isMaimaiNetOrigin(url.origin) && url.origin !== d.location.origin)
+    ) {
+      throw new Error(`Refusing to fetch photo from untrusted origin: ${url.origin}`);
+    }
+    return fetch(url.href)
       .then((res) => res.blob())
       .then((b) => URL.createObjectURL(b));
   }
@@ -44,11 +56,15 @@ import {fixTimezone, formatDate} from '../common/date-util';
     link.download = filename;
     link.href = href;
     link.target = '_blank';
+    link.rel = 'noopener noreferrer';
     songnameBlock.append(link);
     link.append(songnameBlock.childNodes[0], ' ', DOWNLOAD_ICON);
   }
 
   async function main() {
+    if (!isMaimaiNetOrigin(d.location.origin)) {
+      return;
+    }
     // Enable right click
     d.body.oncontextmenu = null;
 

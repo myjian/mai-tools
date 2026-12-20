@@ -7,13 +7,14 @@ import {
 import {getPlayerGrade, getPlayerName} from '../common/fetch-score-util';
 import {getGameRegionFromOrigin, isMaimaiNetOrigin} from '../common/game-region';
 import {GameVersion} from '../common/game-version';
-import {getInitialLanguage, Language, saveLanguage} from '../common/lang';
+import {getInitialLanguage, isSupportedLanguage, Language, saveLanguage} from '../common/lang';
 import {fetchGameVersion} from '../common/net-helpers';
 import {QueryParam} from '../common/query-params';
 import {statusText} from '../common/score-fetch-progress';
 import {getScriptHost} from '../common/script-host';
+import {isAllowedIncomingMessage} from '../common/security';
 import {SongDatabase} from '../common/song-props';
-import {ALLOWED_ORIGINS, fetchAllSongs, getPostMessageFunc, handleError} from '../common/util';
+import {fetchAllSongs, getPostMessageFunc, handleError} from '../common/util';
 
 declare global {
   interface Window {
@@ -57,7 +58,7 @@ type FriendInfo = {
       pleaseFavoriteFriend: 'Failed to load scores. Please add friend to favorite.', // TODO: translation
     },
   };
-  const friends_cache: {[idx: string]: FriendInfo} = {};
+  const friends_cache = new Map<string, FriendInfo>();
 
   function getFriendIdx(n: HTMLElement) {
     return (n.querySelector('[name=idx]') as HTMLInputElement).value;
@@ -154,7 +155,9 @@ type FriendInfo = {
       const elem = document.querySelector('.friend_vs_friend_block') as HTMLElement;
       const idx = new URLSearchParams(location.search).get('idx');
       const info = {idx, name: getPlayerName(elem), grade: '', page: FriendPage.FRIEND_VS};
-      friends_cache[idx] = info;
+      if (idx) {
+        friends_cache.set(idx, info);
+      }
       insertAnalyzeButton(gameVer, info, elem);
     } else if (location.pathname.includes('/friend/friendDetail/')) {
       const elem = document.querySelector('.see_through_block') as HTMLElement;
@@ -165,7 +168,9 @@ type FriendInfo = {
         grade: getPlayerGrade(elem),
         page: FriendPage.FRIEND_DETAIL,
       };
-      friends_cache[idx] = info;
+      if (idx) {
+        friends_cache.set(idx, info);
+      }
       insertAnalyzeButton(gameVer, info, elem);
     } else {
       const list = Array.from(
@@ -179,7 +184,9 @@ type FriendInfo = {
           grade: getPlayerGrade(elem),
           page: FriendPage.FRIEND_LIST,
         };
-        friends_cache[idx] = info;
+        if (idx) {
+          friends_cache.set(idx, info);
+        }
         insertAnalyzeButton(gameVer, info, elem);
       });
     }
@@ -190,28 +197,29 @@ type FriendInfo = {
       evt: MessageEvent<{action: string; payload?: string | number}>
     ) => {
       console.log(evt.origin, evt.data);
-      if (ALLOWED_ORIGINS.includes(evt.origin)) {
-        const send = getPostMessageFunc(evt.source as WindowProxy, evt.origin);
-        if (typeof evt.data !== 'object') {
-          return;
+      if (!isAllowedIncomingMessage(evt)) {
+        return;
+      }
+      const send = getPostMessageFunc(evt.source as WindowProxy, evt.origin);
+      if (evt.data.action === 'getFriendRecords') {
+        send('gameVersion', gameVer);
+        const friend =
+          typeof evt.data.payload === 'string' ? friends_cache.get(evt.data.payload) : undefined;
+        if (friend) {
+          fetchFriendRecords(gameVer, friend, false, send);
+          fetchAllSongs().then((songs) => {
+            send('allSongs', songs);
+          });
         }
-
-        if (evt.data.action === 'getFriendRecords') {
-          send('gameVersion', gameVer);
-          const friend = friends_cache[evt.data.payload];
-          if (friend) {
-            fetchFriendRecords(gameVer, friend, false, send);
-            fetchAllSongs().then((songs) => {
-              send('allSongs', songs);
-            });
-          }
-        } else if (evt.data.action === 'fetchFriendScoresFull') {
-          const friend = friends_cache[evt.data.payload];
-          if (friend) {
-            fetchFriendRecords(gameVer, friend, true, send);
-          }
-        } else if (evt.data.action === 'saveLanguage') {
-          LANG = evt.data.payload as Language;
+      } else if (evt.data.action === 'fetchFriendScoresFull') {
+        const friend =
+          typeof evt.data.payload === 'string' ? friends_cache.get(evt.data.payload) : undefined;
+        if (friend) {
+          fetchFriendRecords(gameVer, friend, true, send);
+        }
+      } else if (evt.data.action === 'saveLanguage') {
+        if (isSupportedLanguage(evt.data.payload)) {
+          LANG = evt.data.payload;
           saveLanguage(LANG);
         }
       }

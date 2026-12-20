@@ -9,6 +9,10 @@ export const enum Language {
 
 export const SUPPORTED_LANGUAGES = [Language.en_US, Language.zh_TW, Language.ko_KR];
 
+export function isSupportedLanguage(lang: unknown): lang is Language {
+  return typeof lang === 'string' && SUPPORTED_LANGUAGES.includes(lang as Language);
+}
+
 function loadLanguage(): Language {
   const raw = loadUserPreference(UserPreference.Language);
   switch (raw) {
@@ -23,6 +27,9 @@ function loadLanguage(): Language {
 }
 
 export function saveLanguage(lang: Language) {
+  if (!isSupportedLanguage(lang)) {
+    return;
+  }
   saveUserPreference(UserPreference.Language, lang);
 }
 

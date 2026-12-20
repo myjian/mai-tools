@@ -9,6 +9,7 @@ import {getInitialLanguage, Language} from '../common/lang';
 import {getDisplayLv} from '../common/level-helper';
 import {addLvToSongTitle, fetchGameVersion, removeScrollControl} from '../common/net-helpers';
 import {getPlayRecordFromRow, PlayRecord} from '../common/play-history';
+import {sanitizeCssImageUrl} from '../common/security';
 import {getSongNicknameWithChartType} from '../common/song-name-helper';
 import {loadSongDatabase, SongDatabase} from '../common/song-props';
 
@@ -137,7 +138,10 @@ enum Column {
     [Column.SONG]: (record, songDb) => {
       const cell = ce('td');
       cell.classList.add('songImg');
-      cell.style.backgroundImage = `url("${record.songImgSrc}")`;
+      const safeBgUrl = sanitizeCssImageUrl(record.songImgSrc);
+      if (safeBgUrl) {
+        cell.style.backgroundImage = `url("${safeBgUrl}")`;
+      }
       const nickname = songDb.hasDualCharts(record.songName)
         ? getSongNicknameWithChartType(record.songName, record.genre, record.chartType)
         : record.songName;
@@ -203,8 +207,8 @@ enum Column {
     tbody: HTMLTableSectionElement
   ) {
     const columns = [Column.DATE, Column.SONG, Column.LV, Column.ACHV, Column.MARKS];
-    thead.innerHTML = '';
-    tbody.innerHTML = '';
+    thead.textContent = '';
+    tbody.textContent = '';
     thead.append(renderScoreHeadRow(columns));
     records.forEach((r) => {
       tbody.append(renderScoreRow(columns, r, songDb));
@@ -417,7 +421,7 @@ enum Column {
 
     let dv = d.getElementById('recordSummary');
     if (dv) {
-      dv.innerHTML = '';
+      dv.textContent = '';
     } else {
       dv = ce('div');
       dv.id = 'recordSummary';
