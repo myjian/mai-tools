@@ -18,6 +18,7 @@ function getSongNameCell(record: ChartRecordWithRating, isCandidate?: boolean): 
       className="songWikiLink"
       href={getArcadeSongLink(record.songName, record.chartType, record.difficulty)}
       target="_blank"
+      rel="noopener noreferrer"
     >
       {displayName}
     </a>

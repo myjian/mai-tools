@@ -168,7 +168,7 @@ export function ShareRating(props: {
     <div>
       {shareLink ? (
         <p className="shareLinkItem">
-          <a href={shareLink} target="_blank">
+          <a href={shareLink} target="_blank" rel="noopener noreferrer">
             {messages.share}
           </a>
         </p>

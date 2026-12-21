@@ -48,27 +48,27 @@ export const OtherTools = ({gameVer}: Props) => {
       <h2 className="otherToolsHeading">{messages.otherToolsHeading}</h2>
       <ul>
         <li className="toolItem">
-          <a href="https://dxrating.net/rating" target="_blank">
+          <a href="https://dxrating.net/rating" target="_blank" rel="noopener noreferrer">
             {messages.dxRatingNet}
           </a>
         </li>
         <li className="toolItem">
-          <a href={visualizerLink} target="_blank">
+          <a href={visualizerLink} target="_blank" rel="noopener noreferrer">
             {messages.ratingVisualizer}
           </a>
         </li>
         <li className="toolItem">
-          <a href=".." target="_blank">
+          <a href=".." target="_blank" rel="noopener noreferrer">
             {messages.bookmarketList}
           </a>
         </li>
         <li className="toolItem">
-          <a href={MAIMAI_SONGS_HOME} target="_blank">
+          <a href={MAIMAI_SONGS_HOME} target="_blank" rel="noopener noreferrer">
             {messages.arcadeSongs}
           </a>
         </li>
         <li className="toolItem">
-          <a href="https://otohi.me/" target="_blank">
+          <a href="https://otohi.me/" target="_blank" rel="noopener noreferrer">
             {messages.otohime}
           </a>
         </li>
@@ -76,6 +76,7 @@ export const OtherTools = ({gameVer}: Props) => {
           <a
             href="https://renawevin.weebly.com/rw-maimaidxsplash-chiho-calculate.html"
             target="_blank"
+            rel="noopener noreferrer"
           >
             {messages.mapDistanceCalc}
           </a>
