@@ -51,10 +51,10 @@ export function getSongNicknameWithChartType(
   return getSongNickname(name, genre) + ' [' + getChartTypeName(chartType) + ']';
 }
 
-let cachedGenreByIdx: Record<string, string> = {};
+const cachedGenreByIdx = new Map<string, string>();
 
 export function getCachedSongGenre(idx: string): string {
-  return cachedGenreByIdx[idx];
+  return cachedGenreByIdx.get(idx);
 }
 
 export async function fetchSongGenre(idx: string): Promise<string> {
@@ -66,7 +66,7 @@ export async function fetchSongGenre(idx: string): Promise<string> {
   const name = dom.body.querySelector('.m_5.f_15.break').textContent.trim();
   const genre = dom.body.querySelector('.t_r.blue').textContent.trim();
   console.log(`${idx} is ${name} from ${genre}`);
-  cachedGenreByIdx[idx] = genre;
+  cachedGenreByIdx.set(idx, genre);
   return genre;
 }
 

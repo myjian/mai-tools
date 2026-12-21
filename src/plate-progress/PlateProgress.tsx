@@ -22,17 +22,46 @@ export function PlateProgress(props: Props) {
   const [error, setError] = useState<string>('');
 
   useEffect(() => {
-    fetch(`${BASE_URL}/${region}${selectedVersion}.json`).then(async (res) => {
-      if (res.ok) {
-        const info = await res.json();
-        console.log(info);
-        setVersionInfo(sanitizeVersionInfo(info, region, latestVersion));
-        setError('');
-      } else {
-        setVersionInfo(null);
-        setError(res.statusText);
-      }
-    });
+    const isValidRegion = region === GameRegion.Jp || region === GameRegion.Intl;
+    const isValidVersion = /^\d+(?:-\d+)?$/.test(selectedVersion);
+    if (!isValidRegion || !isValidVersion) {
+      setVersionInfo(null);
+      setError('Invalid region or version');
+      return;
+    }
+
+    let cancelled = false;
+    fetch(`${BASE_URL}/${region}${selectedVersion}.json`)
+      .then(async (res) => {
+        if (cancelled) {
+          return;
+        }
+        if (res.ok) {
+          const info = await res.json();
+          console.log(info);
+          const sanitized = sanitizeVersionInfo(info, region, latestVersion);
+          if (sanitized) {
+            setVersionInfo(sanitized);
+            setError('');
+          } else {
+            setVersionInfo(null);
+            setError('Invalid plate data');
+          }
+        } else {
+          setVersionInfo(null);
+          setError(res.statusText);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setVersionInfo(null);
+          setError('Failed to load plate data');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [region, selectedVersion, latestVersion]);
 
   return (
@@ -45,23 +74,41 @@ export function PlateProgress(props: Props) {
   );
 }
 
-function sanitizeVersionInfo(info: VersionInfo, region: GameRegion, currentVersion: GameVersion) {
-  if (!info.dx_remaster_songs) {
-    info.dx_remaster_songs = [];
+function sanitizeSongList(songs: unknown): string[] {
+  if (!Array.isArray(songs)) {
+    return [];
   }
-  if (!info.dx_songs) {
-    info.dx_songs = [];
+  return songs.filter((song): song is string => typeof song === 'string');
+}
+
+function sanitizeVersionInfo(
+  raw: unknown,
+  region: GameRegion,
+  currentVersion: GameVersion,
+): VersionInfo | null {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    return null;
   }
-  if (!info.std_remaster_songs) {
-    info.std_remaster_songs = [];
-  }
-  if (!info.std_songs) {
-    info.std_songs = [];
+  const info = raw as Partial<VersionInfo>;
+  if (
+    typeof info.version_name !== 'string' ||
+    info.plate_name === null ||
+    typeof info.plate_name !== 'object' ||
+    Array.isArray(info.plate_name)
+  ) {
+    return null;
   }
   const removedSongs = new Set(getRemovedSongs(region, currentVersion));
-  info.dx_songs = info.dx_songs.filter((s) => !removedSongs.has(s));
-  info.std_songs = info.std_songs.filter((s) => !removedSongs.has(s));
-  info.dx_remaster_songs = info.dx_remaster_songs.filter((s) => !removedSongs.has(s));
-  info.std_remaster_songs = info.std_remaster_songs.filter((s) => !removedSongs.has(s));
-  return info;
+  return {
+    version_name: info.version_name,
+    plate_name: info.plate_name,
+    dx_songs: sanitizeSongList(info.dx_songs).filter((s) => !removedSongs.has(s)),
+    std_songs: sanitizeSongList(info.std_songs).filter((s) => !removedSongs.has(s)),
+    dx_remaster_songs: sanitizeSongList(info.dx_remaster_songs).filter(
+      (s) => !removedSongs.has(s),
+    ),
+    std_remaster_songs: sanitizeSongList(info.std_remaster_songs).filter(
+      (s) => !removedSongs.has(s),
+    ),
+  };
 }
