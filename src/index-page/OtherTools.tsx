@@ -27,12 +27,12 @@ export const OtherTools = () => {
       <h2 className="otherToolsHeading">{messages.otherToolsTitle}</h2>
       <ul>
         <li className="toolItem">
-          <a href="./rating-visualizer/" target="_blank">
+          <a href="./rating-visualizer/" target="_blank" rel="noopener noreferrer">
             {messages.ratingVisualizer}
           </a>
         </li>
         <li className="toolItem">
-          <a href="./dx-achievement/" target="_blank">
+          <a href="./dx-achievement/" target="_blank" rel="noopener noreferrer">
             {messages.dxAchievement}
           </a>
         </li>
