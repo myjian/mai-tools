@@ -34,7 +34,7 @@ import {fetchSongDetailPage} from '../common/util';
         chartType == ChartType.UTAGE ? 1 : diff + 1
       }) .music_lv_back`
     );
-    return lvElem.innerHTML.trim();
+    return lvElem ? lvElem.textContent.trim() : '';
   }
 
   if (

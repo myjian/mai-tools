@@ -542,7 +542,7 @@ type Cache = {
     const total = rows.length;
 
     function updateRankSummary() {
-      const rankCount: Record<string, number> = {};
+      const rankCount: Record<string, number> = Object.create(null);
       for (const x of RANK_TITLES) {
         rankCount[x] = 0;
       }
@@ -556,17 +556,17 @@ type Cache = {
       }
 
       const columns = summaryTable.querySelectorAll('tr:first-child .f_10');
-      columns[0].innerHTML = `${rankCount['A']}/${total}`;
-      columns[1].innerHTML = `${rankCount['S']}/${total}`;
-      columns[2].innerHTML = `${rankCount['S+']}/${total}`;
-      columns[3].innerHTML = `${rankCount['SS']}/${total}`;
-      columns[4].innerHTML = `${rankCount['SS+']}/${total}`;
-      columns[5].innerHTML = `${rankCount['SSS']}/${total}`;
-      columns[6].innerHTML = `${rankCount['SSS+']}/${total}`;
+      columns[0].textContent = `${rankCount['A']}/${total}`;
+      columns[1].textContent = `${rankCount['S']}/${total}`;
+      columns[2].textContent = `${rankCount['S+']}/${total}`;
+      columns[3].textContent = `${rankCount['SS']}/${total}`;
+      columns[4].textContent = `${rankCount['SS+']}/${total}`;
+      columns[5].textContent = `${rankCount['SSS']}/${total}`;
+      columns[6].textContent = `${rankCount['SSS+']}/${total}`;
     }
 
     function updateApFcSummary() {
-      const apfcCount: Record<string, number> = {};
+      const apfcCount: Record<string, number> = Object.create(null);
       for (const x of AP_FC_TYPES) {
         apfcCount[x] = 0;
       }
@@ -580,14 +580,14 @@ type Cache = {
       }
 
       const columns = summaryTable.querySelectorAll('tr:nth-child(2) .f_10');
-      columns[0].innerHTML = `${apfcCount['FC']}/${total}`;
-      columns[1].innerHTML = `${apfcCount['FC+']}/${total}`;
-      columns[2].innerHTML = `${apfcCount['AP']}/${total}`;
-      columns[3].innerHTML = `${apfcCount['AP+']}/${total}`;
+      columns[0].textContent = `${apfcCount['FC']}/${total}`;
+      columns[1].textContent = `${apfcCount['FC+']}/${total}`;
+      columns[2].textContent = `${apfcCount['AP']}/${total}`;
+      columns[3].textContent = `${apfcCount['AP+']}/${total}`;
     }
 
     function updateSyncSummary() {
-      const syncCount: Record<string, number> = {};
+      const syncCount: Record<string, number> = Object.create(null);
       for (const x of SYNC_TYPES) {
         syncCount[x] = 0;
       }
@@ -601,15 +601,15 @@ type Cache = {
       }
 
       const columns = summaryTable.querySelectorAll('tr:nth-child(3) .f_10');
-      columns[0].innerHTML = `${syncCount['SYNC']}/${total}`;
-      columns[1].innerHTML = `${syncCount['FS']}/${total}`;
-      columns[2].innerHTML = `${syncCount['FS+']}/${total}`;
-      columns[3].innerHTML = `${syncCount['FSD']}/${total}`;
-      columns[4].innerHTML = `${syncCount['FSD+']}/${total}`;
+      columns[0].textContent = `${syncCount['SYNC']}/${total}`;
+      columns[1].textContent = `${syncCount['FS']}/${total}`;
+      columns[2].textContent = `${syncCount['FS+']}/${total}`;
+      columns[3].textContent = `${syncCount['FSD']}/${total}`;
+      columns[4].textContent = `${syncCount['FSD+']}/${total}`;
     }
 
     function updateDxStarSummary() {
-      const dxStarCount: Record<string, number> = {};
+      const dxStarCount: Record<string, number> = Object.create(null);
       for (const x of DX_STARS) {
         dxStarCount[x] = 0;
       }
@@ -622,11 +622,11 @@ type Cache = {
       }
 
       const columns = summaryTable.querySelectorAll('tr:last-child .f_10');
-      columns[0].innerHTML = `${dxStarCount[DX_STARS[1]]}/${total}`;
-      columns[1].innerHTML = `${dxStarCount[DX_STARS[2]]}/${total}`;
-      columns[2].innerHTML = `${dxStarCount[DX_STARS[3]]}/${total}`;
-      columns[3].innerHTML = `${dxStarCount[DX_STARS[4]]}/${total}`;
-      columns[4].innerHTML = `${dxStarCount[DX_STARS[5]]}/${total}`;
+      columns[0].textContent = `${dxStarCount[DX_STARS[1]]}/${total}`;
+      columns[1].textContent = `${dxStarCount[DX_STARS[2]]}/${total}`;
+      columns[2].textContent = `${dxStarCount[DX_STARS[3]]}/${total}`;
+      columns[3].textContent = `${dxStarCount[DX_STARS[4]]}/${total}`;
+      columns[4].textContent = `${dxStarCount[DX_STARS[5]]}/${total}`;
     }
 
     setTimeout(updateRankSummary, 0);
