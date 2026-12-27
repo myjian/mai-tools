@@ -3,33 +3,69 @@ import {isMaimaiNetOrigin} from './game-region';
 export const FALLBACK_MAI_TOOLS_BASE_URL = 'https://myjian.github.io/mai-tools';
 // const fallbackMaiToolsBaseUrl = "http://localhost:8080";
 
+const TRUSTED_SCRIPT_ORIGINS = ['https://myjian.github.io'];
+
+declare const process: {env: {NODE_ENV?: string}};
+
+export function isAllowedScriptOrigin(origin: string): boolean {
+  if (typeof origin !== 'string' || !origin) {
+    return false;
+  }
+  if (TRUSTED_SCRIPT_ORIGINS.includes(origin)) {
+    return true;
+  }
+  try {
+    if (process.env.NODE_ENV === 'development') {
+      return origin === 'http://localhost:8080';
+    }
+  } catch {
+    // Ignore when process is not defined in a browser runtime.
+  }
+  return false;
+}
+
 /**
- * Find where the scripts are loaded from. This function is usually used
- * by scripts running on maimai NET.
+ * Finds the origin and base path of the script hosting the current script.
+ * Can be used by scripts running on maimai NET.
  */
 export function getScriptHost(scriptName: string): string {
   const scripts = Array.from(document.querySelectorAll('script'));
   while (scripts.length) {
     const script = scripts.pop();
+    if (!script || !script.src) {
+      continue;
+    }
     if (script.src.includes(scriptName) || script.src.includes('all-in-one')) {
-      const url = new URL(script.src);
-      const path = url.pathname;
-      return url.origin + path.substring(0, path.lastIndexOf('/scripts'));
+      try {
+        const url = new URL(script.src);
+        const path = url.pathname;
+        if (isAllowedScriptOrigin(url.origin) && path.includes('/scripts/')) {
+          return url.origin + path.substring(0, path.lastIndexOf('/scripts'));
+        }
+      } catch {
+        // Ignore malformed script URLs and continue searching.
+      }
     }
   }
   return FALLBACK_MAI_TOOLS_BASE_URL;
 }
 
 /**
- * Find the root url of mai-tools (this website).
+ * Returns the base URL of mai-tools.
  * Can be used by scripts running on maimai NET or scripts on mai-tools itself.
  */
 export function getMaiToolsBaseUrl(): string {
-  if (isMaimaiNetOrigin(window.location.origin)) {
+  const {origin, protocol, pathname} = window.location;
+  if (
+    isMaimaiNetOrigin(origin) ||
+    (protocol !== 'https:' && protocol !== 'http:') ||
+    !origin ||
+    origin === 'null'
+  ) {
     return FALLBACK_MAI_TOOLS_BASE_URL;
   }
-  if (window.location.pathname.startsWith('/mai-tools')) {
-    return window.location.origin + '/mai-tools';
+  if (pathname.startsWith('/mai-tools')) {
+    return origin + '/mai-tools';
   }
-  return window.location.origin;
+  return origin;
 }
