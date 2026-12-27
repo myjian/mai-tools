@@ -7,10 +7,27 @@ import {fetchSongGenre, getSongIdx} from './song-name-helper';
 import {BasicSongProps} from './song-props';
 
 export const ALLOWED_ORIGINS = [
-  'https://cdpn.io',
   'https://myjian.github.io',
-  'http://localhost:8080',
 ];
+
+declare const process: {env: {NODE_ENV?: string}};
+
+export function isAllowedOrigin(origin: string): boolean {
+  if (typeof origin !== 'string' || !origin) {
+    return false;
+  }
+  if (ALLOWED_ORIGINS.includes(origin)) {
+    return true;
+  }
+  try {
+    if (process.env.NODE_ENV === 'development') {
+      return origin === 'http://localhost:8080';
+    }
+  } catch {
+    // Ignore when process is not defined in a browser runtime.
+  }
+  return false;
+}
 
 export function handleError(msg: string) {
   alert(msg);
@@ -43,8 +60,11 @@ export async function fetchSongDetailPage(idx: string) {
   return fetchPage('/maimai-mobile/record/musicDetail/?' + query);
 }
 
-export function getPostMessageFunc(w: WindowProxy, origin: string) {
+export function getPostMessageFunc(w: WindowProxy | null, origin: string) {
   return (action: string, payload: unknown) => {
+    if (!w || typeof w.postMessage !== 'function' || !origin || origin === '*') {
+      return;
+    }
     const obj = {action, payload};
     w.postMessage(obj, origin);
   };
