@@ -12,14 +12,26 @@ export async function cached<T>(
 ): Promise<T> {
   const item = window.localStorage.getItem(key);
   if (item) {
-    const {value, expiration} = JSON.parse(item);
-    if (expiration && expiration > now) {
-      // valid
-      // console.log(`Found cache: ${key}=${value}`);
-      return value;
-    } else {
-      return onCacheExpired(value);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(item);
+    } catch {
+      expireCache(key);
+      parsed = null;
     }
+    if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const {value, expiration} = parsed as {value: T; expiration: unknown};
+      if (typeof expiration === 'number') {
+        if (expiration > now) {
+          // valid
+          // console.log(`Found cache: ${key}=${value}`);
+          return value;
+        } else {
+          return onCacheExpired(value);
+        }
+      }
+    }
+    expireCache(key);
   }
 
   // not found

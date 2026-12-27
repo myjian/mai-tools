@@ -148,7 +148,10 @@ async function fetchFriendScoresPage(
     await sleep(300);
     url = url.replace('scoreType=2', 'scoreType=1');
   }
-  url += friendIdx;
+  if (typeof friendIdx !== 'string' || friendIdx.length === 0) {
+    throw new Error('Invalid friendIdx');
+  }
+  url += encodeURIComponent(friendIdx);
   return fetchPage(url);
 }
 

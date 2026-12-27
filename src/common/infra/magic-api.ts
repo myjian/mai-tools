@@ -81,7 +81,12 @@ export class MagicApi {
       return Promise.reject(error);
     }
     try {
-      return await res.json();
+      const parsed = await res.json();
+      if (!Array.isArray(parsed)) {
+        console.warn(`Invalid magic payload for ${gameVer}`);
+        return [];
+      }
+      return parsed;
     } catch (err) {
       console.warn(`Failed to parse magic ${gameVer}`, err);
       return [];

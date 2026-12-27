@@ -64,7 +64,8 @@ async function fetchJson(url: string) {
       return {};
     }
     body = await response.text();
-    return JSON.parse(body);
+    const parsed = JSON.parse(body);
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   } catch (e) {
     // Can be network error or parse error
     console.warn(e);
