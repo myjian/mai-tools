@@ -1,9 +1,9 @@
 import './styles.css';
 
+import {buildBookmarkletHref} from '../common/bookmarklet-security';
 import {getEpochTimeFromText} from '../common/net-helpers';
 import {QueryParam} from '../common/query-params';
 import {getMaiToolsBaseUrl} from '../common/script-host';
-import {buildBookmarkletHref, sanitizeBookmarkletScriptUrl} from '../common/bookmarklet-security';
 import {performLocalization} from './localizePage';
 
 (function () {
@@ -36,7 +36,7 @@ import {performLocalization} from './localizePage';
   const ZERO_JUDGEMENT = [0, 0, 0, 0, 0];
 
   function calculatePctPerNote(
-    countPerType: typeof BASE_SCORE_PER_TYPE
+    countPerType: typeof BASE_SCORE_PER_TYPE,
   ): [Map<string, number>, number] {
     let totalBaseScore = 0;
     for (const nt of DX_NOTE_TYPES) {
@@ -193,7 +193,7 @@ import {performLocalization} from './localizePage';
       if (trackIndex >= 0) {
         query.set(
           QueryParam.Track,
-          'TRACK ' + currentLine.substring(trackIndex + 7, trackIndex + 8)
+          'TRACK ' + currentLine.substring(trackIndex + 7, trackIndex + 8),
         );
         query.set(QueryParam.Date, String(getEpochTimeFromText(currentLine)));
       }
@@ -219,17 +219,16 @@ import {performLocalization} from './localizePage';
       // GameVersion: 10 because
       // 1) MiLK has the best BGM and waifus (just kidding)
       // 2) I want to force classic layout to use old score system
-      new URLSearchParams({[QueryParam.GameVersion]: '10'})
+      new URLSearchParams({[QueryParam.GameVersion]: '10'}),
     );
   });
 
   const bookmarkletElem = document.getElementById('bookmarklet');
   if (bookmarkletElem instanceof HTMLAnchorElement) {
-    const scoreConverterScript = sanitizeBookmarkletScriptUrl(
+    bookmarkletElem.href = buildBookmarkletHref(
       getMaiToolsBaseUrl(),
       '/scripts/score-converter.js',
     );
-    bookmarkletElem.href = buildBookmarkletHref(scoreConverterScript);
   }
 
   // Handle parameters from URL

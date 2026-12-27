@@ -15,17 +15,19 @@ export function isAllowedScriptOrigin(origin: string): boolean {
     return true;
   }
   try {
+    // Webpack substitutes process.env.NODE_ENV during compilation
+    // so this code works in browsers
     if (process.env.NODE_ENV === 'development') {
       return origin === 'http://localhost:8080';
     }
   } catch {
-    // Ignore when process is not defined in a browser runtime.
+    // Ignore when process is not defined. (this should not happen when code is compiled with webpack)
   }
   return false;
 }
 
 /**
- * Finds the origin and base path of the script hosting the current script.
+ * Finds the origin and base path of the current mai-tools script.
  * Can be used by scripts running on maimai NET.
  */
 export function getScriptHost(scriptName: string): string {

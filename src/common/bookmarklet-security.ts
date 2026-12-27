@@ -1,7 +1,7 @@
 import {MAIMAI_NET_ORIGINS} from './game-region';
 import {FALLBACK_MAI_TOOLS_BASE_URL, isAllowedScriptOrigin} from './script-host';
 
-export function sanitizeBookmarkletScriptUrl(baseUrl: string, scriptPath: string): string {
+function sanitizeBookmarkletScriptUrl(baseUrl: string, scriptPath: string): string {
   if (
     typeof scriptPath !== 'string' ||
     !scriptPath.startsWith('/') ||
@@ -44,7 +44,8 @@ function toSingleQuotedJsString(value: string): string {
   );
 }
 
-export function buildBookmarkletHref(scriptUrl: string): string {
+export function buildBookmarkletHref(baseUrl: string, scriptPath: string): string {
+  const scriptUrl = sanitizeBookmarkletScriptUrl(baseUrl, scriptPath);
   const allowedOriginsLiteral = `[${MAIMAI_NET_ORIGINS.map(toSingleQuotedJsString).join(',')}]`;
   return `javascript:(function(d){if(${allowedOriginsLiteral}.indexOf(d.location.origin)>=0){var s=d.createElement('script');s.src=${toSingleQuotedJsString(
     scriptUrl + '?t=',

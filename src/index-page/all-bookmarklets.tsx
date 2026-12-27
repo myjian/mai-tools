@@ -1,13 +1,11 @@
+import {buildBookmarkletHref} from '../common/bookmarklet-security';
 import {Language} from '../common/lang';
 import {getMaiToolsBaseUrl} from '../common/script-host';
-import {buildBookmarkletHref, sanitizeBookmarkletScriptUrl} from '../common/bookmarklet-security';
 
-const ALL_IN_ONE_SCRIPT = sanitizeBookmarkletScriptUrl(
+export const BOOKMARKLET_LINK = buildBookmarkletHref(
   getMaiToolsBaseUrl(),
   '/scripts/all-in-one.js',
 );
-
-export const BOOKMARKLET_LINK = buildBookmarkletHref(ALL_IN_ONE_SCRIPT);
 
 export const LinkNameByLang = {
   [Language.zh_TW]: 'maimai 書籤小工具合集 (MMBL)',
